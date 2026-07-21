@@ -2,3 +2,4 @@
 *.sh text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+/ai/Yolo/data_preprocessing/outlier_preprocessing.ipynb filter=lfs diff=lfs merge=lfs -text
