@@ -11,6 +11,7 @@ http_snippet=/srv/aiot/config/nginx/aiot-http.conf
 target=/etc/nginx/sites-available/aiot
 http_target=/etc/nginx/conf.d/aiot-http.conf
 site_link=/etc/nginx/sites-enabled/aiot
+backup_root=/srv/aiot/backups/nginx
 domain=i15e103.p.ssafy.io
 certificate=/etc/letsencrypt/live/p.ssafy.io/fullchain.pem
 private_key=/etc/letsencrypt/live/p.ssafy.io/privkey.pem
@@ -21,7 +22,8 @@ test -r "${certificate}"
 test -r "${private_key}"
 
 rendered_site="$(mktemp /tmp/aiot-nginx-site.XXXXXX)"
-backup_dir="$(mktemp -d /tmp/aiot-nginx-backup.XXXXXX)"
+backup_id="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+backup_dir="${backup_root}/${backup_id}"
 target_existed=false
 http_target_existed=false
 site_link_existed=false
@@ -29,10 +31,10 @@ site_link_target=
 
 cleanup() {
   rm -f "${rendered_site}"
-  find "${backup_dir}" -maxdepth 1 -type f -delete 2>/dev/null || true
-  rmdir "${backup_dir}" 2>/dev/null || true
 }
 trap cleanup EXIT
+
+install -d -m 0750 "${backup_root}" "${backup_dir}"
 
 sed \
   -e "s|__APP_DOMAIN__|${domain}|g" \
@@ -43,15 +45,23 @@ sed \
 if [ -e "${target}" ]; then
   cp -a "${target}" "${backup_dir}/site"
   target_existed=true
+else
+  : >"${backup_dir}/site.absent"
 fi
 if [ -e "${http_target}" ]; then
   cp -a "${http_target}" "${backup_dir}/http"
   http_target_existed=true
+else
+  : >"${backup_dir}/http.absent"
 fi
 if [ -L "${site_link}" ]; then
   site_link_target="$(readlink "${site_link}")"
+  printf '%s\n' "${site_link_target}" >"${backup_dir}/site-link"
   site_link_existed=true
+else
+  : >"${backup_dir}/site-link.absent"
 fi
+chmod 0640 "${backup_dir}"/*
 
 restore_previous_config() {
   if [ "${target_existed}" = true ]; then
@@ -93,4 +103,4 @@ if ! systemctl reload nginx; then
   exit 1
 fi
 
-echo "Nginx AIoT site enabled"
+echo "Nginx AIoT site enabled; previous files saved in ${backup_dir}"
