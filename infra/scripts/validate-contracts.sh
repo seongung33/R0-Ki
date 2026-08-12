@@ -73,7 +73,10 @@ done
 
 for required_route in \
   'location = /api/internal/stream-sessions/validate {' \
+  'location = /live/robots/16/stream.mjpg {' \
   'location = /live/robots/17/stream.mjpg {' \
+  'location ~ ^/live/mapping/robots/(?<mapping_stream_robot_id>[0-9]+)/stream\.mjpg$ {' \
+  'location = /_live_mapping_stream_auth {' \
   'location = /_live_robot_stream_auth {' \
   'location = /swagger-ui.html {' \
   'location ^~ /swagger-ui/ {' \
