@@ -87,6 +87,13 @@ http {
         default_type multipart/x-mixed-replace;
         return 200 "test-frame";
     }
+
+    server {
+        listen 19002;
+        server_name mapping-stream;
+        default_type multipart/x-mixed-replace;
+        return 200 "test-mapping-frame";
+    }
 }
 EOF
 
@@ -232,6 +239,18 @@ request_headers /live/robots/17/stream.mjpg mjpeg \
   -H 'X-Stream-Token: test-token'
 has_header mjpeg '^Cache-Control:[[:space:]]*no-store'
 lacks_header mjpeg '^Content-Encoding:'
+
+request_headers /live/robots/16/stream.mjpg legacy_mjpeg \
+  -H 'Accept-Encoding: gzip' \
+  -H 'X-Stream-Token: test-token'
+has_header legacy_mjpeg '^Cache-Control:[[:space:]]*no-store'
+lacks_header legacy_mjpeg '^Content-Encoding:'
+
+request_headers /live/mapping/robots/17/stream.mjpg mapping_mjpeg \
+  -H 'Accept-Encoding: gzip' \
+  -H 'X-Stream-Token: test-token'
+has_header mapping_mjpeg '^Cache-Control:[[:space:]]*no-store'
+lacks_header mapping_mjpeg '^Content-Encoding:'
 
 request_headers '/assets/app-AbCdEf12.js?access_token=TEST_QUERY_MUST_NOT_APPEAR' logged_asset \
   -H 'Accept-Encoding: gzip'
