@@ -44,6 +44,7 @@ infra_validate:
   script:
     - find infra -type f -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
     - bash infra/scripts/validate-contracts.sh
+    - bash infra/scripts/test-nginx-config.sh
     - docker compose --env-file .env.example -f infra/compose/compose.infrastructure.yaml config --quiet
     - docker compose --env-file .env.example -f infra/compose/compose.application.yaml config --quiet
     - docker compose --env-file .env.example -f infra/compose/compose.integration.yaml config --quiet

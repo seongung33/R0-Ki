@@ -50,6 +50,9 @@ install -m 0640 -o root -g aiot \
 install -m 0644 -o root -g root \
   "${source_root}/infra/nginx/aiot.conf.template" \
   /srv/aiot/config/nginx/aiot.conf.template
+install -m 0644 -o root -g root \
+  "${source_root}/infra/nginx/aiot-http.conf" \
+  /srv/aiot/config/nginx/aiot-http.conf
 install -m 0640 -o root -g aiot \
   "${source_root}/infra/mosquitto/mosquitto.conf" \
   /srv/aiot/config/mosquitto/mosquitto.conf
