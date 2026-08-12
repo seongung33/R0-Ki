@@ -41,6 +41,8 @@ if find robot -type f -name '*.py' -print -quit 2>/dev/null | grep -q .; then
 fi
 
 for required_file in \
+  infra/nginx/aiot-http.conf \
+  infra/scripts/test-nginx-config.sh \
   infra/smoke/compose.smoke.yaml \
   infra/smoke/frontend/Dockerfile \
   infra/smoke/frontend/package.json \
@@ -53,6 +55,22 @@ for required_file in \
 done
 
 nginx_template=infra/nginx/aiot.conf.template
+grep -Fq 'listen 443 ssl http2;' "${nginx_template}" || \
+  fail "${nginx_template} must enable HTTP/2 with Nginx 1.24 syntax"
+grep -Fq 'listen [::]:443 ssl http2;' "${nginx_template}" || \
+  fail "${nginx_template} must enable IPv6 HTTP/2 with Nginx 1.24 syntax"
+if grep -Fq 'http2 on;' "${nginx_template}"; then
+  fail "${nginx_template} must not use the Nginx 1.25.1 http2 syntax"
+fi
+
+for required_asset_directive in \
+  'location ^~ /assets/ {' \
+  'gzip_vary on;' \
+  'add_header Cache-Control $aiot_asset_cache_control always;'; do
+  grep -Fq "${required_asset_directive}" "${nginx_template}" || \
+    fail "${nginx_template} must configure ${required_asset_directive}"
+done
+
 for required_route in \
   'location = /api/internal/stream-sessions/validate {' \
   'location = /live/robots/17/stream.mjpg {' \
