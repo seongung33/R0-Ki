@@ -30,6 +30,7 @@ import com.oneloop.patrol.dto.request.PatrolStartRequest;
 import com.oneloop.patrol.dto.response.PatrolStartResponse;
 import com.oneloop.patrol.dto.response.PatrolStopResponse;
 import com.oneloop.patrol.repository.PatrolRepository;
+import com.oneloop.patrol.repository.RoutePositionRepository;
 import com.oneloop.robot.domain.PatrolRobot;
 import com.oneloop.robot.domain.RobotStatus;
 import com.oneloop.robot.domain.SensorStatus;
@@ -59,6 +60,7 @@ class PatrolCommandServiceTest {
     @Mock private NavigationWaypointService navigationWaypointService;
     @Mock private DetectedEventRepository detectedEventRepository;
     @Mock private PatrolCheckpointVisitRecorder patrolCheckpointVisitRecorder;
+    @Mock private RoutePositionRepository routePositionRepository;
     @Mock private NavigationWaypoint destinationWaypoint;
     @Mock private PatrolAiSummaryService patrolAiSummaryService;
     @Mock private ObjectProvider<MqttPublisher> mqttPublisherProvider;
@@ -386,7 +388,8 @@ class PatrolCommandServiceTest {
                         patrolMapRepository,
                         navigationWaypointService,
                         detectedEventRepository,
-                        patrolCheckpointVisitRecorder));
+                        patrolCheckpointVisitRecorder,
+                        routePositionRepository));
     }
 
     private void stubSingleDestination() {
