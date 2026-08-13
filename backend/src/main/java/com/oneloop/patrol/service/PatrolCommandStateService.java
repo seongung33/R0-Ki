@@ -11,12 +11,14 @@ import com.oneloop.map.repository.PatrolMapRepository;
 import com.oneloop.map.service.NavigationWaypointService;
 import com.oneloop.patrol.domain.Patrol;
 import com.oneloop.patrol.domain.PatrolStatus;
+import com.oneloop.patrol.domain.RoutePosition;
 import com.oneloop.patrol.dto.mqtt.StartPatrolCommand;
 import com.oneloop.patrol.dto.mqtt.StopPatrolCommand;
 import com.oneloop.patrol.dto.request.PatrolStartRequest;
 import com.oneloop.patrol.dto.response.PatrolStartResponse;
 import com.oneloop.patrol.dto.response.PatrolStopResponse;
 import com.oneloop.patrol.repository.PatrolRepository;
+import com.oneloop.patrol.repository.RoutePositionRepository;
 import com.oneloop.robot.domain.PatrolRobot;
 import com.oneloop.robot.domain.RobotStatus;
 import com.oneloop.robot.domain.SensorStatus;
@@ -55,6 +57,7 @@ public class PatrolCommandStateService {
     private final NavigationWaypointService navigationWaypointService;
     private final DetectedEventRepository detectedEventRepository;
     private final PatrolCheckpointVisitRecorder patrolCheckpointVisitRecorder;
+    private final RoutePositionRepository routePositionRepository;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public PreparedStart prepareStart(Long apartmentComplexId, PatrolStartRequest request) {
@@ -179,6 +182,7 @@ public class PatrolCommandStateService {
             return Optional.empty();
         }
 
+        routePositionRepository.save(new RoutePosition(patrol, x, y, reportedAt));
         String commandId = UUID.randomUUID().toString();
         patrol.requestCompletion(commandId);
         return Optional.of(
