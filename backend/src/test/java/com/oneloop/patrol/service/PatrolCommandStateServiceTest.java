@@ -3,6 +3,7 @@ package com.oneloop.patrol.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,7 +19,9 @@ import com.oneloop.map.repository.PatrolMapRepository;
 import com.oneloop.map.service.NavigationWaypointService;
 import com.oneloop.patrol.domain.Patrol;
 import com.oneloop.patrol.domain.PatrolStatus;
+import com.oneloop.patrol.domain.RoutePosition;
 import com.oneloop.patrol.repository.PatrolRepository;
+import com.oneloop.patrol.repository.RoutePositionRepository;
 import com.oneloop.robot.domain.PatrolRobot;
 import com.oneloop.robot.repository.RobotRepository;
 import java.math.BigDecimal;
@@ -29,6 +32,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -42,6 +46,7 @@ class PatrolCommandStateServiceTest {
     @Mock private NavigationWaypointService navigationWaypointService;
     @Mock private DetectedEventRepository detectedEventRepository;
     @Mock private PatrolCheckpointVisitRecorder patrolCheckpointVisitRecorder;
+    @Mock private RoutePositionRepository routePositionRepository;
 
     private PatrolCommandStateService service;
     private PatrolRobot robot;
@@ -72,7 +77,8 @@ class PatrolCommandStateServiceTest {
                         patrolMapRepository,
                         navigationWaypointService,
                         detectedEventRepository,
-                        patrolCheckpointVisitRecorder);
+                        patrolCheckpointVisitRecorder,
+                        routePositionRepository);
     }
 
     @Test
@@ -93,12 +99,13 @@ class PatrolCommandStateServiceTest {
                                 new BigDecimal("0.5"),
                                 LocalDateTime.now()))
                 .isEmpty();
+        LocalDateTime arrivedAt = LocalDateTime.of(2026, 8, 14, 12, 34, 56);
         PatrolCommandStateService.PreparedAutoComplete first =
                 service.prepareAutoComplete(
                                 17L,
                                 new BigDecimal("2.3"),
                                 new BigDecimal("0.5"),
-                                LocalDateTime.now())
+                                arrivedAt)
                         .orElseThrow();
         assertThat(patrol.getStatus()).isEqualTo(PatrolStatus.STOP_REQUESTED);
         assertThat(patrol.isCompletionRequested()).isTrue();
@@ -111,6 +118,13 @@ class PatrolCommandStateServiceTest {
                         .orElseThrow();
         assertThat(retry.commandId()).isEqualTo(first.commandId());
         verify(navigationWaypointService, times(2)).requireValidCurrentRoute(patrolMap);
+        ArgumentCaptor<RoutePosition> finalPosition =
+                ArgumentCaptor.forClass(RoutePosition.class);
+        verify(routePositionRepository, times(1)).save(finalPosition.capture());
+        assertThat(finalPosition.getValue().getPatrol()).isSameAs(patrol);
+        assertThat(finalPosition.getValue().getX()).isEqualByComparingTo("2.3");
+        assertThat(finalPosition.getValue().getY()).isEqualByComparingTo("0.5");
+        assertThat(finalPosition.getValue().getRecordedAt()).isEqualTo(arrivedAt);
     }
 
     @Test
@@ -131,6 +145,7 @@ class PatrolCommandStateServiceTest {
                                 LocalDateTime.now()))
                 .isEmpty();
         assertThat(patrol.getStatus()).isEqualTo(PatrolStatus.IN_PROGRESS);
+        verify(routePositionRepository, never()).save(any(RoutePosition.class));
     }
 
     @Test

@@ -28,6 +28,7 @@ import com.oneloop.patrol.dto.request.PatrolStartRequest;
 import com.oneloop.patrol.dto.response.PatrolStartResponse;
 import com.oneloop.patrol.repository.PatrolRepository;
 import com.oneloop.patrol.repository.PatrolCheckpointVisitRepository;
+import com.oneloop.patrol.repository.RoutePositionRepository;
 import com.oneloop.robot.domain.PatrolRobot;
 import com.oneloop.robot.domain.RobotStatus;
 import com.oneloop.robot.domain.SensorStatus;
@@ -61,6 +62,7 @@ class PatrolCommandTransactionIntegrationTest {
     @Autowired private RobotRepository robotRepository;
     @Autowired private PatrolRepository patrolRepository;
     @Autowired private PatrolCheckpointVisitRepository patrolCheckpointVisitRepository;
+    @Autowired private RoutePositionRepository routePositionRepository;
     @Autowired private PatrolMapRepository patrolMapRepository;
     @Autowired private CheckpointRepository checkpointRepository;
     @Autowired private NavigationWaypointRepository navigationWaypointRepository;
@@ -199,11 +201,12 @@ class PatrolCommandTransactionIntegrationTest {
                                 UUID.randomUUID().toString()));
         immediateAckPublisher.resetStopCommandVisible();
 
+        LocalDateTime arrivedAt = LocalDateTime.of(2026, 8, 14, 12, 34, 56);
         patrolCommandService.autoCompleteIfArrived(
                 robot,
                 new BigDecimal("0.5"),
                 new BigDecimal("0.5"),
-                LocalDateTime.now());
+                arrivedAt);
 
         assertThat(immediateAckPublisher.isStopCommandVisible()).isTrue();
         assertThat(
@@ -219,6 +222,14 @@ class PatrolCommandTransactionIntegrationTest {
                 .get()
                 .extracting(Patrol::getStatus)
                 .isEqualTo(PatrolStatus.COMPLETED);
+        assertThat(routePositionRepository.findAllByPatrolIdOrderByRecordedAt(patrol.getId()))
+                .singleElement()
+                .satisfies(
+                        position -> {
+                            assertThat(position.getX()).isEqualByComparingTo("0.5");
+                            assertThat(position.getY()).isEqualByComparingTo("0.5");
+                            assertThat(position.getRecordedAt()).isEqualTo(arrivedAt);
+                        });
     }
 
     @Test
